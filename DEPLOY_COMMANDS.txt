@@ -1,0 +1,77 @@
+========================================
+SKOPE ERP - FINAL DEPLOYMENT COMMANDS
+========================================
+
+ISSUE FIXED: render.yaml now only contains backend
+Frontend must be created manually (Render limitation)
+
+========================================
+STEP 1: COMMIT AND PUSH
+========================================
+
+git add render.yaml
+git commit -m "Fixed render.yaml - backend only"
+git push origin main
+
+
+========================================
+STEP 2: DEPLOY BACKEND (Blueprint)
+========================================
+
+1. Go to: https://dashboard.render.com/blueprints/skope
+2. Click "Sync" or "Manual Sync"
+3. Wait 5 minutes
+4. Backend will be at: https://skope-erp-backend.onrender.com
+
+
+========================================
+STEP 3: DEPLOY FRONTEND (Manual)
+========================================
+
+1. Go to: https://dashboard.render.com
+2. Click "New +" → "Static Site"
+3. Connect GitHub repository: Store_management
+4. Configure:
+   Name: skope-erp-frontend
+   Branch: main
+   Root Directory: frontend
+   Build Command: npm install && npm run build
+   Publish Directory: ./dist
+5. Add Environment Variable:
+   NODE_VERSION = 18.17.0
+   VITE_API_URL = https://skope-erp-backend.onrender.com
+6. Click "Create Static Site"
+7. Wait 3 minutes
+
+
+========================================
+STEP 4: VERIFY
+========================================
+
+Backend Health:
+curl https://skope-erp-backend.onrender.com/health
+
+Frontend:
+Open: https://skope-erp-frontend.onrender.com
+
+Login:
+Username: admin@store.com
+Password: admin123
+
+
+========================================
+PRICING
+========================================
+
+Backend: $7/month (or 90-day free trial)
+Frontend: FREE
+
+Total: $7/month (or free for 90 days)
+
+
+========================================
+STATUS: READY TO DEPLOY
+TIME: 12 minutes total
+========================================
+
+Read full guide: ✅_FINAL_DEPLOYMENT_SOLUTION.md

@@ -1,0 +1,128 @@
+========================================
+100% FREE DEPLOYMENT - RAILWAY + VERCEL
+========================================
+
+✅ Railway: FREE ($5 credit/month)
+✅ Vercel: FREE (unlimited)
+✅ Total Cost: $0/month
+✅ No Credit Card Needed (Vercel)
+
+========================================
+STEP 1: COMMIT CONFIGURATION FILES
+========================================
+
+git add railway.json backend/railway.toml frontend/railway.toml vercel.json
+git commit -m "Added free deployment configurations"
+git push origin main
+
+
+========================================
+STEP 2: DEPLOY BACKEND ON RAILWAY
+========================================
+
+1. Go to: https://railway.app
+2. Sign up with GitHub (FREE)
+3. Click "New Project"
+4. Click "Deploy from GitHub repo"
+5. Select: Store_management
+6. Add Environment Variables:
+   PYTHON_VERSION=3.11.0
+   DATABASE_URL=sqlite:///./skope_erp.db
+   SECRET_KEY=[generate random string]
+   ALGORITHM=HS256
+   ACCESS_TOKEN_EXPIRE_MINUTES=1440
+   RENDER=true
+7. Click "Deploy"
+8. Wait 5 minutes
+9. Copy your backend URL
+
+
+========================================
+STEP 3: DEPLOY FRONTEND ON VERCEL
+========================================
+
+1. Go to: https://vercel.com
+2. Sign up with GitHub (FREE - no credit card!)
+3. Click "Add New Project"
+4. Import: Store_management
+5. Configure:
+   Framework: Vite
+   Root Directory: frontend
+   Build Command: npm run build
+   Output Directory: dist
+6. Add Environment Variable:
+   VITE_API_URL=[Your Railway backend URL]
+7. Click "Deploy"
+8. Wait 3 minutes
+9. Frontend is live!
+
+
+========================================
+STEP 4: VERIFY
+========================================
+
+Backend Health:
+curl https://[your-app].up.railway.app/health
+
+Frontend:
+Open: https://[your-app].vercel.app
+
+Login:
+Username: admin@store.com
+Password: admin123
+
+
+========================================
+ALTERNATIVE: ALL ON RAILWAY
+========================================
+
+Deploy both services on Railway (still FREE):
+
+1. Deploy backend (as above)
+2. In same project, click "New Service"
+3. Select same GitHub repo
+4. Set root directory: frontend
+5. Add VITE_API_URL environment variable
+6. Deploy
+
+Both services run on $5 free credit!
+
+
+========================================
+COST BREAKDOWN
+========================================
+
+Railway Backend: ~$2-3/month (from $5 credit)
+Vercel Frontend: $0 (unlimited free)
+Total: $0/month ✅
+
+
+========================================
+AUTO-DEPLOY
+========================================
+
+Both platforms auto-deploy on push:
+
+git add .
+git commit -m "Your changes"
+git push origin main
+
+Railway and Vercel detect and deploy automatically!
+
+
+========================================
+URLS AFTER DEPLOYMENT
+========================================
+
+Backend: https://skope-erp-backend.up.railway.app
+Frontend: https://skope-erp-frontend.vercel.app
+API Docs: https://skope-erp-backend.up.railway.app/docs
+
+
+========================================
+STATUS: 100% FREE SOLUTION READY
+COST: $0/month
+TIME: 10 minutes
+========================================
+
+Read full guide: 🆓_FREE_DEPLOYMENT_GUIDE.md
