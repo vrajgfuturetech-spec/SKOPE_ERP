@@ -29,7 +29,6 @@ services:
   - type: web
     name: skope-erp-frontend
     runtime: static
-    region: oregon
     plan: free
     branch: main
     rootDir: frontend

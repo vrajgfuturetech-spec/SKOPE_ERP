@@ -1,0 +1,39 @@
+========================================
+SKOPE ERP - DEPLOYMENT COMMANDS
+========================================
+
+STEP 1: COMMIT THE FIX
+========================================
+git add .
+git commit -m "Fixed render.yaml - removed region from static site"
+git push origin main
+
+
+STEP 2: DEPLOY ON RENDER
+========================================
+1. Go to: https://dashboard.render.com/blueprints/skope
+2. Click "Sync" or "Manual Sync"
+3. Wait 10 minutes
+
+
+STEP 3: ACCESS YOUR APP
+========================================
+Frontend: https://skope-erp-frontend.onrender.com
+Backend: https://skope-erp-backend.onrender.com
+
+Login:
+Username: admin@store.com
+Password: admin123
+
+
+VERIFY DEPLOYMENT
+========================================
+curl https://skope-erp-backend.onrender.com/health
+
+Expected: {"status": "healthy"}
+
+
+========================================
+STATUS: READY TO DEPLOY
+TIME: ~10 minutes
+========================================
