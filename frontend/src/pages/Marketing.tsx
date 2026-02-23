@@ -25,6 +25,7 @@ import {
 } from '../components/NextGenUI'
 import Modal from '../components/Modal'
 import CampaignForm from '../components/CampaignForm'
+import TemplateForm from '../components/TemplateForm'
 import MarketingIntegrations from '../components/MarketingIntegrations'
 import StoreSelector from '../components/StoreSelector'
 import {
@@ -112,6 +113,11 @@ export default function Marketing() {
 
   // Modal states
   const [showCampaignModal, setShowCampaignModal] = useState(false)
+  const [showTemplateModal, setShowTemplateModal] = useState(false)
+  const [showCampaignDetailsModal, setShowCampaignDetailsModal] = useState(false)
+  const [showCampaignAnalyticsModal, setShowCampaignAnalyticsModal] = useState(false)
+  const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null)
+  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
 
   // Store selector
   const [selectedStoreId, setSelectedStoreId] = useState<number | 'all'>(
@@ -137,20 +143,24 @@ export default function Marketing() {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [campaignsRes, insightsRes, syncedRes] = await Promise.all([
+      const [campaignsRes, insightsRes, syncedRes, templatesRes] = await Promise.all([
         api.get('/campaigns/').catch(() => ({ data: [] })),
         api.get('/automation/marketing/insights').catch(() => ({ data: [] })),
-        api.get('/marketing/campaigns/synced').catch(() => ({ data: [] }))
+        api.get('/marketing/campaigns/synced').catch(() => ({ data: [] })),
+        api.get('/templates/').catch(() => ({ data: [] }))
       ])
 
       const campaignData = campaignsRes.data || []
       setCampaigns(campaignData.length > 0 ? campaignData : mockCampaigns)
       setInsights(insightsRes.data && insightsRes.data.length > 0 ? insightsRes.data : mockInsights)
       setSyncedCampaigns(syncedRes.data || [])
+      
+      // Load templates from API or use mock data
+      const templateData = templatesRes.data || []
+      setTemplates(templateData.length > 0 ? templateData : mockTemplates)
 
-      // Load segments and templates
+      // Load segments
       setSegments(mockSegments)
-      setTemplates(mockTemplates)
 
       // Calculate stats
       calculateStats(campaignData.length > 0 ? campaignData : mockCampaigns)
@@ -187,14 +197,109 @@ export default function Marketing() {
   }
 
   const handleAction = async (endpoint: string) => {
-    toast.promise(
-      api.post('/automation' + endpoint),
-      {
-        loading: 'Orchestrating campaign...',
-        success: 'Campaign launched successfully!',
-        error: 'Failed to launch campaign'
+    try {
+      const response = await toast.promise(
+        api.post('/automation' + endpoint),
+        {
+          loading: 'Creating campaign...',
+          success: (data) => {
+            // Reload data after successful campaign creation
+            loadData()
+            return data.data?.message || 'Campaign created successfully!'
+          },
+          error: (err) => {
+            console.error('Campaign creation error:', err)
+            return err.response?.data?.detail || 'Failed to create campaign. Please try again.'
+          }
+        }
+      )
+      
+      // Show additional info if available
+      if (response.data?.target_customers) {
+        toast.success(`Targeting ${response.data.target_customers} customers`, {
+          duration: 3000
+        })
       }
-    )
+    } catch (error) {
+      console.error('Error in handleAction:', error)
+    }
+  }
+
+  // Template handlers
+  const handleEditTemplate = (template: Template) => {
+    setSelectedTemplate(template)
+    setShowTemplateModal(true)
+  }
+
+  const handleUseTemplate = (template: Template) => {
+    // Pre-fill campaign form with template
+    toast.success(`Using template: ${template.name}`)
+    setShowCampaignModal(true)
+  }
+
+  const handleDeleteTemplate = async (templateId: number) => {
+    if (!confirm('Are you sure you want to delete this template?')) return
+    
+    try {
+      await toast.promise(
+        api.delete(`/templates/${templateId}`),
+        {
+          loading: 'Deleting template...',
+          success: 'Template deleted successfully!',
+          error: 'Failed to delete template'
+        }
+      )
+      loadData()
+    } catch (error) {
+      console.error('Error deleting template:', error)
+    }
+  }
+
+  const handleCreateTemplate = () => {
+    setSelectedTemplate(null)
+    setShowTemplateModal(true)
+  }
+
+  const handleSaveTemplate = async (templateData: any) => {
+    try {
+      if (selectedTemplate) {
+        // Update existing template
+        await toast.promise(
+          api.put(`/templates/${selectedTemplate.id}`, templateData),
+          {
+            loading: 'Updating template...',
+            success: 'Template updated successfully!',
+            error: 'Failed to update template'
+          }
+        )
+      } else {
+        // Create new template
+        await toast.promise(
+          api.post('/templates/', templateData),
+          {
+            loading: 'Creating template...',
+            success: 'Template created successfully!',
+            error: 'Failed to create template'
+          }
+        )
+      }
+      setShowTemplateModal(false)
+      setSelectedTemplate(null)
+      loadData()
+    } catch (error) {
+      console.error('Error saving template:', error)
+    }
+  }
+
+  // Campaign handlers
+  const handleViewCampaign = (campaign: Campaign) => {
+    setSelectedCampaign(campaign)
+    setShowCampaignDetailsModal(true)
+  }
+
+  const handleViewAnalytics = (campaign: Campaign) => {
+    setSelectedCampaign(campaign)
+    setShowCampaignAnalyticsModal(true)
   }
 
   // Mock data
@@ -519,7 +624,13 @@ export default function Marketing() {
               <h2 className="text-2xl font-bold text-white mb-4">Recent Campaigns</h2>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {campaigns.slice(0, 4).map((campaign: any, idx: number) => (
-                  <CampaignCard key={campaign.id} campaign={campaign} delay={idx * 100} />
+                  <CampaignCard 
+                    key={campaign.id} 
+                    campaign={campaign} 
+                    delay={idx * 100}
+                    onView={handleViewCampaign}
+                    onAnalytics={handleViewAnalytics}
+                  />
                 ))}
               </div>
             </div>
@@ -530,6 +641,8 @@ export default function Marketing() {
           <CampaignsTab
             campaigns={campaigns}
             onRefresh={loadData}
+            onView={handleViewCampaign}
+            onAnalytics={handleViewAnalytics}
           />
         )}
 
@@ -538,7 +651,14 @@ export default function Marketing() {
         )}
 
         {activeTab === 'templates' && (
-          <TemplatesTab templates={templates} onRefresh={loadData} />
+          <TemplatesTab 
+            templates={templates} 
+            onRefresh={loadData}
+            onEdit={handleEditTemplate}
+            onUse={handleUseTemplate}
+            onDelete={handleDeleteTemplate}
+            onCreate={handleCreateTemplate}
+          />
         )}
 
         {activeTab === 'automation' && <AutomationTab />}
@@ -574,6 +694,155 @@ export default function Marketing() {
           }}
           onCancel={() => setShowCampaignModal(false)}
         />
+      </Modal>
+
+      {/* Template Modal */}
+      <Modal 
+        isOpen={showTemplateModal} 
+        onClose={() => {
+          setShowTemplateModal(false)
+          setSelectedTemplate(null)
+        }} 
+        title={selectedTemplate ? 'Edit Template' : 'New Template'}
+      >
+        <TemplateForm
+          template={selectedTemplate}
+          onSave={handleSaveTemplate}
+          onCancel={() => {
+            setShowTemplateModal(false)
+            setSelectedTemplate(null)
+          }}
+        />
+      </Modal>
+
+      {/* Campaign Details Modal */}
+      <Modal
+        isOpen={showCampaignDetailsModal}
+        onClose={() => {
+          setShowCampaignDetailsModal(false)
+          setSelectedCampaign(null)
+        }}
+        title="Campaign Details"
+      >
+        {selectedCampaign && (
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-lg font-bold text-white mb-2">{selectedCampaign.name}</h3>
+              <p className="text-gray-400">{selectedCampaign.description}</p>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-white/5">
+                <div className="text-sm text-gray-500 mb-1">Type</div>
+                <div className="text-white font-semibold capitalize">{selectedCampaign.campaign_type}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-white/5">
+                <div className="text-sm text-gray-500 mb-1">Status</div>
+                <div className="text-white font-semibold capitalize">{selectedCampaign.status}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-white/5">
+                <div className="text-sm text-gray-500 mb-1">Total Sent</div>
+                <div className="text-white font-semibold">{selectedCampaign.total_sent?.toLocaleString() || 0}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-white/5">
+                <div className="text-sm text-gray-500 mb-1">Conversions</div>
+                <div className="text-white font-semibold">{selectedCampaign.total_converted || 0}</div>
+              </div>
+            </div>
+
+            {selectedCampaign.segment && (
+              <div className="p-4 rounded-xl bg-white/5">
+                <div className="text-sm text-gray-500 mb-1">Target Segment</div>
+                <div className="text-white font-semibold">{selectedCampaign.segment}</div>
+              </div>
+            )}
+
+            <div className="p-4 rounded-xl bg-white/5">
+              <div className="text-sm text-gray-500 mb-1">Created</div>
+              <div className="text-white font-semibold">
+                {new Date(selectedCampaign.created_at).toLocaleDateString()}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Campaign Analytics Modal */}
+      <Modal
+        isOpen={showCampaignAnalyticsModal}
+        onClose={() => {
+          setShowCampaignAnalyticsModal(false)
+          setSelectedCampaign(null)
+        }}
+        title="Campaign Analytics"
+      >
+        {selectedCampaign && (
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-lg font-bold text-white mb-2">{selectedCampaign.name}</h3>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/20">
+                <div className="text-sm text-gray-400 mb-1">Messages Sent</div>
+                <div className="text-2xl font-bold text-white">{selectedCampaign.total_sent?.toLocaleString() || 0}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                <div className="text-sm text-gray-400 mb-1">Open Rate</div>
+                <div className="text-2xl font-bold text-blue-400">
+                  {selectedCampaign.total_sent > 0 
+                    ? ((selectedCampaign.total_opened / selectedCampaign.total_sent) * 100).toFixed(1)
+                    : 0}%
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                <div className="text-sm text-gray-400 mb-1">Click Rate</div>
+                <div className="text-2xl font-bold text-emerald-400">
+                  {selectedCampaign.total_sent > 0 
+                    ? ((selectedCampaign.total_clicked / selectedCampaign.total_sent) * 100).toFixed(1)
+                    : 0}%
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                <div className="text-sm text-gray-400 mb-1">Conversion Rate</div>
+                <div className="text-2xl font-bold text-amber-400">
+                  {selectedCampaign.total_sent > 0 
+                    ? ((selectedCampaign.total_converted / selectedCampaign.total_sent) * 100).toFixed(1)
+                    : 0}%
+                </div>
+              </div>
+            </div>
+
+            {selectedCampaign.revenue && (
+              <div className="p-6 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30">
+                <div className="text-sm text-gray-400 mb-1">Total Revenue Generated</div>
+                <div className="text-3xl font-bold text-white">₹{selectedCampaign.revenue.toLocaleString()}</div>
+              </div>
+            )}
+
+            <div className="p-4 rounded-xl bg-white/5">
+              <h4 className="font-semibold text-white mb-3">Performance Breakdown</h4>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-400">Delivered</span>
+                  <span className="text-white font-semibold">{selectedCampaign.total_sent || 0}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-400">Opened</span>
+                  <span className="text-white font-semibold">{selectedCampaign.total_opened || 0}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-400">Clicked</span>
+                  <span className="text-white font-semibold">{selectedCampaign.total_clicked || 0}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-400">Converted</span>
+                  <span className="text-emerald-400 font-semibold">{selectedCampaign.total_converted || 0}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   )

@@ -5,8 +5,9 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from app.api.v1 import auth, inventory, sales, customers, financial, reports, users, campaigns, marketing, stores, chatbot, dashboard, system, automation, ads, comparison, campaign_execution
+from app.api.v1 import auth, inventory, sales, customers, financial, reports, users, campaigns, marketing, stores, chatbot, dashboard, system, automation, ads, comparison, campaign_execution, templates
 from app.api.v1 import settings as api_settings
+from app.api.v1 import google, meta, whatsapp, campaigns_unified
 from app.core.config import settings
 from app.db.database import engine
 from app.db import models
@@ -69,6 +70,7 @@ app.include_router(reports.router, prefix="/api/v1/reports", tags=["Reports"])
 app.include_router(campaigns.router, prefix="/api/v1/campaigns", tags=["Marketing Campaigns"])
 app.include_router(campaign_execution.router, prefix="/api/v1/marketing/execution", tags=["Campaign Execution"])
 app.include_router(marketing.router, prefix="/api/v1/marketing", tags=["Marketing Integrations"])
+app.include_router(templates.router, prefix="/api/v1/templates", tags=["Message Templates"])
 app.include_router(chatbot.router, prefix="/api/v1/chatbot", tags=["AI Chatbot"])
 app.include_router(dashboard.router, prefix="/api/v1/dashboard", tags=["Dashboard"])
 app.include_router(system.router, prefix="/api/v1/system", tags=["System"])
@@ -76,6 +78,12 @@ app.include_router(automation.router, prefix="/api/v1/automation", tags=["Automa
 app.include_router(ads.router, prefix="/api/v1/ads", tags=["Ad Platform Integration"])
 app.include_router(comparison.router, prefix="/api/v1/comparison", tags=["Comparison Analytics"])
 app.include_router(api_settings.router, prefix="/api/v1/settings", tags=["System Settings"])
+
+# New Marketing API Routes
+app.include_router(google.router, prefix="/api/v1/google", tags=["Google Ads"])
+app.include_router(meta.router, prefix="/api/v1/meta", tags=["Meta Ads"])
+app.include_router(whatsapp.router, prefix="/api/v1/whatsapp", tags=["WhatsApp"])
+app.include_router(campaigns_unified.router, prefix="/api/v1/campaigns-unified", tags=["Unified Campaigns"])
 
 from app.api.dependencies import get_db
 from app.db.database import SessionLocal

@@ -40,6 +40,11 @@ class CampaignTrigger(str, enum.Enum):
     NO_PURCHASE_30_DAYS = "no_purchase_30_days"
     GEO_TARGETED = "geo_targeted"
 
+class TemplateType(str, enum.Enum):
+    EMAIL = "email"
+    SMS = "sms"
+    WHATSAPP = "whatsapp"
+
 class User(Base):
     __tablename__ = "users"
     
@@ -77,6 +82,7 @@ class Store(Base):
     expenses = relationship("Expense", back_populates="store")
     campaigns = relationship("Campaign", back_populates="store")
     marketing_integrations = relationship("MarketingIntegration", back_populates="store")
+    message_templates = relationship("MessageTemplate", back_populates="store")
 
 class Product(Base):
     __tablename__ = "products"
@@ -255,6 +261,23 @@ class CampaignLog(Base):
     status = Column(String, default="sent")  # sent, delivered, failed, opened, clicked, converted
     
     campaign = relationship("Campaign", back_populates="campaign_logs")
+
+class MessageTemplate(Base):
+    __tablename__ = "message_templates"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    store_id = Column(Integer, ForeignKey("stores.id"), nullable=False)
+    name = Column(String, nullable=False)
+    type = Column(SQLEnum(TemplateType), nullable=False)
+    subject = Column(String)  # For email templates
+    content = Column(Text, nullable=False)
+    preview_url = Column(String)
+    is_active = Column(Boolean, default=True)
+    created_by = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    store = relationship("Store", back_populates="message_templates")
 
 class MarketingIntegration(Base):
     __tablename__ = "marketing_integrations"

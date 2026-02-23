@@ -28,7 +28,7 @@ import {
 import toast from 'react-hot-toast'
 
 // Campaign Card Component
-export function CampaignCard({ campaign, delay }: { campaign: any; delay: number }) {
+export function CampaignCard({ campaign, delay, onView, onAnalytics }: { campaign: any; delay: number; onView?: (campaign: any) => void; onAnalytics?: (campaign: any) => void }) {
   const getTypeIcon = (type: string) => {
     switch (type) {
       case 'email': return EnvelopeIcon
@@ -95,11 +95,11 @@ export function CampaignCard({ campaign, delay }: { campaign: any; delay: number
         </div>
 
         <div className="flex gap-2">
-          <CyberButton className="flex-1" size="sm" variant="secondary">
+          <CyberButton className="flex-1" size="sm" variant="secondary" onClick={() => onView?.(campaign)}>
             <EyeIcon className="w-4 h-4" />
             View
           </CyberButton>
-          <CyberButton className="flex-1" size="sm" variant="primary">
+          <CyberButton className="flex-1" size="sm" variant="primary" onClick={() => onAnalytics?.(campaign)}>
             <ChartBarIcon className="w-4 h-4" />
             Analytics
           </CyberButton>
@@ -314,7 +314,7 @@ export function OverviewTab({ stats, campaigns, insights, onAction }: any) {
 }
 
 // Campaigns Tab Component
-export function CampaignsTab({ campaigns, onRefresh }: any) {
+export function CampaignsTab({ campaigns, onRefresh, onView, onAnalytics }: any) {
   const [filter, setFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -354,7 +354,7 @@ export function CampaignsTab({ campaigns, onRefresh }: any) {
       {/* Campaigns Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {filteredCampaigns.map((campaign: any, idx: number) => (
-          <CampaignCard key={campaign.id} campaign={campaign} delay={idx * 100} />
+          <CampaignCard key={campaign.id} campaign={campaign} delay={idx * 100} onView={onView} onAnalytics={onAnalytics} />
         ))}
       </div>
 
@@ -416,9 +416,15 @@ export function SegmentsTab({ segments, onRefresh }: any) {
 }
 
 // Templates Tab Component
-export function TemplatesTab({ templates, onRefresh }: any) {
+export function TemplatesTab({ templates, onRefresh, onEdit, onUse, onDelete, onCreate }: any) {
   return (
     <div className="space-y-6 relative z-10">
+      <div className="flex justify-end">
+        <CyberButton onClick={onCreate} icon={PlusIcon} variant="primary">
+          New Template
+        </CyberButton>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {templates.map((template: any, idx: number) => (
           <TiltCard
@@ -446,11 +452,11 @@ export function TemplatesTab({ templates, onRefresh }: any) {
               <p className="text-gray-400 text-sm mb-4 flex-1 line-clamp-3">{template.content}</p>
 
               <div className="flex gap-2">
-                <CyberButton className="flex-1" size="sm" variant="secondary">
+                <CyberButton className="flex-1" size="sm" variant="secondary" onClick={() => onEdit(template)}>
                   <PencilSquareIcon className="w-4 h-4" />
                   Edit
                 </CyberButton>
-                <CyberButton className="flex-1" size="sm" variant="primary">
+                <CyberButton className="flex-1" size="sm" variant="primary" onClick={() => onUse(template)}>
                   <DocumentDuplicateIcon className="w-4 h-4" />
                   Use
                 </CyberButton>
@@ -459,6 +465,15 @@ export function TemplatesTab({ templates, onRefresh }: any) {
           </TiltCard>
         ))}
       </div>
+
+      {templates.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-gray-500 mb-4">No templates found</p>
+          <CyberButton onClick={onCreate} icon={PlusIcon} variant="primary">
+            Create Your First Template
+          </CyberButton>
+        </div>
+      )}
     </div>
   )
 }

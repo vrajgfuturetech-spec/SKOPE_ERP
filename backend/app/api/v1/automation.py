@@ -120,21 +120,60 @@ def launch_winback_campaign(
     current_user: models.User = Depends(get_current_user)
 ):
     """Auto-generates and schedules a win-back campaign for at-risk VIPs"""
-    # Logic to create campaign in DB
-    campaign = models.AdCampaignCreation(
-        campaign_name=f"VIP Win-Back - {datetime.now().strftime('%b %Y')}",
-        platform="email",
-        objective="conversion",
-        budget=0,
-        start_date=datetime.now(),
-        end_date=datetime.now() + timedelta(days=7),
-        status="draft", # Created as draft for review
-        store_id=current_user.store_id
-    )
-    db.add(campaign)
-    db.commit()
-    
-    return {"message": "Win-back campaign draft created successfully", "campaign_id": campaign.id}
+    try:
+        # Get at-risk customers
+        ninety_days_ago = datetime.now() - timedelta(days=90)
+        
+        filter_kwargs = {}
+        if current_user.role != models.UserRole.SUPER_ADMIN:
+            filter_kwargs['store_id'] = current_user.store_id
+        
+        churn_risk_customers = db.query(models.Customer).filter(
+            models.Customer.total_purchases > 50000,
+            models.Customer.id.notin_(
+                db.query(models.Sale.customer_id).filter(models.Sale.sale_date >= ninety_days_ago)
+            ),
+            **filter_kwargs
+        ).all()
+        
+        # Create campaign
+        campaign = models.Campaign(
+            name=f"VIP Win-Back - {datetime.now().strftime('%b %Y')}",
+            description=f"Win-back campaign targeting {len(churn_risk_customers)} VIP customers who haven't purchased in 90+ days",
+            campaign_type=models.CampaignType.EMAIL,
+            trigger_type=models.CampaignTrigger.NO_PURCHASE_30_DAYS,
+            status=models.CampaignStatus.ACTIVE,
+            store_id=current_user.store_id,
+            created_by=current_user.id,
+            message_template="We miss you! As one of our valued VIP customers, we have a special offer just for you. Come back and enjoy exclusive discounts!",
+            subject="We Miss You! Special VIP Offer Inside",
+            start_date=datetime.now(),
+            end_date=datetime.now() + timedelta(days=30)
+        )
+        db.add(campaign)
+        db.commit()
+        db.refresh(campaign)
+        
+        # Create campaign logs for each customer
+        for customer in churn_risk_customers[:50]:  # Limit to 50 for demo
+            log = models.CampaignLog(
+                campaign_id=campaign.id,
+                customer_id=customer.id,
+                status="scheduled"
+            )
+            db.add(log)
+        
+        db.commit()
+        
+        return {
+            "success": True,
+            "message": "Win-back campaign created successfully",
+            "campaign_id": campaign.id,
+            "target_customers": len(churn_risk_customers)
+        }
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to create campaign: {str(e)}")
     
 @router.post("/birthdays")
 def launch_birthday_campaign(
@@ -143,20 +182,135 @@ def launch_birthday_campaign(
     current_user: models.User = Depends(get_current_user)
 ):
     """Auto-generates monthly birthday campaign"""
-    campaign = models.AdCampaignCreation(
-        campaign_name=f"Birthday Special - {datetime.now().strftime('%B')}",
-        platform="email",
-        objective="brand_awareness",
-        budget=0,
-        start_date=datetime.now(),
-        end_date=datetime.now() + timedelta(days=30),
-        status="active",
-        store_id=current_user.store_id
-    )
-    db.add(campaign)
-    db.commit()
-    
-    return {"message": "Birthday automation activated for this month", "campaign_id": campaign.id}
+    try:
+        # Get birthday customers
+        today = datetime.now()
+        next_week = today + timedelta(days=7)
+        
+        filter_kwargs = {}
+        if current_user.role != models.UserRole.SUPER_ADMIN:
+            filter_kwargs['store_id'] = current_user.store_id
+        
+        birthday_customers = db.query(models.Customer).filter(
+            extract('month', models.Customer.date_of_birth) == today.month,
+            extract('day', models.Customer.date_of_birth) >= today.day,
+            extract('day', models.Customer.date_of_birth) <= next_week.day,
+            **filter_kwargs
+        ).all()
+        
+        # Create campaign
+        campaign = models.Campaign(
+            name=f"Birthday Special - {datetime.now().strftime('%B')}",
+            description=f"Birthday campaign for {len(birthday_customers)} customers with birthdays this week",
+            campaign_type=models.CampaignType.EMAIL,
+            trigger_type=models.CampaignTrigger.BIRTHDAY,
+            status=models.CampaignStatus.ACTIVE,
+            store_id=current_user.store_id,
+            created_by=current_user.id,
+            message_template="Happy Birthday {{customer_name}}! 🎉 Celebrate your special day with a special gift from us. Visit our store to claim your birthday surprise!",
+            subject="Happy Birthday {{customer_name}}! 🎂 Special Gift Waiting",
+            start_date=datetime.now(),
+            end_date=datetime.now() + timedelta(days=7)
+        )
+        db.add(campaign)
+        db.commit()
+        db.refresh(campaign)
+        
+        # Create campaign logs
+        for customer in birthday_customers:
+            log = models.CampaignLog(
+                campaign_id=campaign.id,
+                customer_id=customer.id,
+                status="scheduled"
+            )
+            db.add(log)
+        
+        db.commit()
+        
+        return {
+            "success": True,
+            "message": "Birthday campaign activated successfully",
+            "campaign_id": campaign.id,
+            "target_customers": len(birthday_customers)
+        }
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to create campaign: {str(e)}")
+
+@router.post("/clearance")
+def launch_clearance_campaign(
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Auto-generates clearance sale campaign for slow-moving inventory"""
+    try:
+        # Get slow-moving products
+        ninety_days_ago = datetime.now() - timedelta(days=90)
+        
+        filter_kwargs = {}
+        if current_user.role != models.UserRole.SUPER_ADMIN:
+            filter_kwargs['store_id'] = current_user.store_id
+        
+        dead_stock = db.query(models.Product).filter(
+            models.Product.current_stock > 20,
+            models.Product.updated_at < ninety_days_ago,
+            models.Product.is_active == True,
+            **filter_kwargs
+        ).all()
+        
+        if not dead_stock:
+            return {
+                "success": False,
+                "message": "No slow-moving inventory found"
+            }
+        
+        total_value = sum(p.current_stock * p.unit_price for p in dead_stock)
+        
+        # Create campaign
+        campaign = models.Campaign(
+            name=f"Clearance Sale - {datetime.now().strftime('%b %Y')}",
+            description=f"Clearance sale for {len(dead_stock)} slow-moving products worth ₹{total_value:,.0f}",
+            campaign_type=models.CampaignType.EMAIL,
+            trigger_type=models.CampaignTrigger.MANUAL,
+            status=models.CampaignStatus.ACTIVE,
+            store_id=current_user.store_id,
+            created_by=current_user.id,
+            message_template="🔥 HUGE CLEARANCE SALE! Up to 30% off on selected items. Limited stock available. Shop now before it's gone!",
+            subject="🔥 Clearance Sale - Up to 30% OFF!",
+            discount_percentage=30.0,
+            start_date=datetime.now(),
+            end_date=datetime.now() + timedelta(days=14)
+        )
+        db.add(campaign)
+        db.commit()
+        db.refresh(campaign)
+        
+        # Get all customers for this store
+        customers = db.query(models.Customer).filter(**filter_kwargs).limit(100).all()
+        
+        # Create campaign logs
+        for customer in customers:
+            log = models.CampaignLog(
+                campaign_id=campaign.id,
+                customer_id=customer.id,
+                status="scheduled"
+            )
+            db.add(log)
+        
+        db.commit()
+        
+        return {
+            "success": True,
+            "message": "Clearance campaign created successfully",
+            "campaign_id": campaign.id,
+            "products_count": len(dead_stock),
+            "total_value": total_value,
+            "target_customers": len(customers)
+        }
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to create campaign: {str(e)}")
 
 # ============ SMART ALERTS SYSTEM (ENHANCED) ============
 
