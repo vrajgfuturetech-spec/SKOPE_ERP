@@ -1,0 +1,119 @@
+========================================
+RENDER BUILD MINUTES EXHAUSTED
+========================================
+
+❌ ERROR: "Your workspace has run out of pipeline minutes"
+❌ CAUSE: Used all 750 free build minutes this month
+❌ RESULT: Cannot deploy on Render until next month
+
+========================================
+YOUR OPTIONS
+========================================
+
+Option 1: WAIT FOR RESET (FREE)
+- Build minutes reset on 1st of next month
+- Cost: $0
+- Time: Wait until next month
+
+Option 2: UPGRADE RENDER (PAID)
+- Cost: $14/month ($7 per service)
+- Benefits: Unlimited builds, always-on
+- Action: Upgrade in Render Dashboard
+
+Option 3: USE RAILWAY + VERCEL (FREE) ⭐ RECOMMENDED
+- Cost: $0/month
+- Time: 10 minutes
+- No build minute limits
+- Action: Follow guide below
+
+========================================
+RECOMMENDED: RAILWAY + VERCEL (FREE)
+========================================
+
+STEP 1: Deploy Backend on Railway (5 min)
+1. Go to: https://railway.app
+2. Sign up with GitHub (FREE)
+3. Click "New Project" → "Deploy from GitHub"
+4. Select: Store_management
+5. Set root directory: backend
+6. Add environment variables:
+   PYTHON_VERSION=3.11.0
+   DATABASE_URL=sqlite:///./skope_erp.db
+   SECRET_KEY=[random string]
+   ALGORITHM=HS256
+   ACCESS_TOKEN_EXPIRE_MINUTES=1440
+7. Deploy
+8. Copy backend URL
+
+STEP 2: Deploy Frontend on Vercel (3 min)
+1. Go to: https://vercel.com
+2. Sign up with GitHub (FREE - no credit card!)
+3. Click "New Project" → Import from GitHub
+4. Select: Store_management
+5. Configure:
+   Framework: Vite
+   Root Directory: frontend
+   Build Command: npm run build
+   Output Directory: dist
+6. Add environment variable:
+   VITE_API_URL=[Your Railway backend URL]
+7. Deploy
+
+STEP 3: Verify
+Backend: https://[your-app].up.railway.app/health
+Frontend: https://[your-app].vercel.app
+Login: admin@store.com / admin123
+
+========================================
+COST COMPARISON
+========================================
+
+Render (Current): $0 but ❌ out of build minutes
+Railway + Vercel: $0 and ✅ unlimited builds
+Render (Paid): $14/month
+
+========================================
+WHY RAILWAY + VERCEL?
+========================================
+
+✅ Completely FREE
+✅ No build minute limits
+✅ No credit card needed (Vercel)
+✅ Better performance
+✅ Easy deployment
+✅ Auto-deploy on push
+
+========================================
+CONFIGURATION FILES
+========================================
+
+Already created for you:
+✅ railway.json
+✅ backend/railway.toml
+✅ frontend/railway.toml
+✅ vercel.json
+
+Just commit and deploy!
+
+========================================
+COMMIT COMMAND
+========================================
+
+git add railway.json backend/railway.toml frontend/railway.toml vercel.json
+git commit -m "Deploy on Railway + Vercel - free alternative"
+git push origin main
+
+========================================
+READ FULL GUIDE
+========================================
+
+🚨_RENDER_PIPELINE_MINUTES_EXHAUSTED.md
+🆓_FREE_DEPLOYMENT_GUIDE.md
+
+========================================
+RECOMMENDED ACTION
+========================================
+
+Deploy on Railway + Vercel NOW (10 minutes, $0 cost)
+
+This solves your problem immediately!
