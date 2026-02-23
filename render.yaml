@@ -4,7 +4,6 @@ services:
     name: skope-erp-backend
     runtime: python
     region: oregon
-    plan: free
     branch: main
     rootDir: backend
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
@@ -26,10 +25,8 @@ services:
     autoDeploy: true
 
   # Frontend - Static Site
-  - type: web
+  - type: static
     name: skope-erp-frontend
-    runtime: static
-    plan: free
     branch: main
     rootDir: frontend
     buildCommand: npm install && npm run build
