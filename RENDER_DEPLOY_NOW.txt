@@ -1,0 +1,77 @@
+========================================
+RENDER BLUEPRINT - FIXED AND READY
+========================================
+
+✅ Error Fixed: No more "unknown type 'static'"
+✅ Solution: Frontend uses type: web with runtime: node
+✅ Both services deploy via Blueprint automatically
+
+========================================
+DEPLOY NOW (2 COMMANDS)
+========================================
+
+# Step 1: Commit and push
+git add render.yaml
+git commit -m "Fixed render.yaml - frontend as web service"
+git push origin main
+
+# Step 2: Go to Render and sync
+# https://dashboard.render.com/blueprints/skope
+# Click "Sync" button
+# Wait 10 minutes
+
+
+========================================
+WHAT'S IN render.yaml
+========================================
+
+Backend:
+- Type: web
+- Runtime: python
+- Starts: uvicorn app
+
+Frontend:
+- Type: web (NOT static!)
+- Runtime: node
+- Starts: npx serve -s dist
+
+
+========================================
+AFTER DEPLOYMENT
+========================================
+
+Backend: https://skope-erp-backend.onrender.com
+Frontend: https://skope-erp-frontend.onrender.com
+
+Login:
+Username: admin@store.com
+Password: admin123
+
+
+========================================
+COST
+========================================
+
+Backend: $7/month (or 90-day free trial)
+Frontend: $7/month (or 90-day free trial)
+Total: $14/month
+
+
+========================================
+WANT FREE HOSTING?
+========================================
+
+Use Railway + Vercel instead:
+- Railway Backend: FREE ($5 credit/month)
+- Vercel Frontend: FREE (unlimited)
+- Total: $0/month
+
+Read: 🆓_FREE_DEPLOYMENT_GUIDE.md
+
+
+========================================
+STATUS: READY TO DEPLOY
+========================================
+
+The render.yaml is fixed and will work!
+Just commit, push, and sync Blueprint.

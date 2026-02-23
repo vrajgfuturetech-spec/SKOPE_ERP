@@ -1,0 +1,138 @@
+========================================
+RENDER FREE TIER - DEPLOYMENT GUIDE
+========================================
+
+✅ Render FREE tier is STILL AVAILABLE!
+✅ Backend: 750 hours/month (enough for 24/7)
+✅ Frontend: Unlimited static hosting
+✅ Total Cost: $0/month
+
+========================================
+STEP 1: DEPLOY BACKEND (5 minutes)
+========================================
+
+# Commit and push
+git add render.yaml
+git commit -m "Backend free tier deployment"
+git push origin main
+
+# Then:
+1. Go to: https://dashboard.render.com/blueprints/skope
+2. Click "Sync"
+3. Wait 5 minutes
+4. Backend is live at: https://skope-erp-backend.onrender.com
+
+
+========================================
+STEP 2: DEPLOY FRONTEND (3 minutes)
+========================================
+
+1. Go to: https://dashboard.render.com
+2. Click "New +" → "Static Site"
+3. Connect GitHub repository: Store_management
+4. Configure:
+   Name: skope-erp-frontend
+   Branch: main
+   Root Directory: frontend
+   Build Command: npm install && npm run build
+   Publish Directory: ./dist
+5. Add Environment Variable:
+   VITE_API_URL = https://skope-erp-backend.onrender.com
+6. Click "Create Static Site"
+7. Wait 3 minutes
+8. Frontend is live at: https://skope-erp-frontend.onrender.com
+
+
+========================================
+STEP 3: VERIFY (2 minutes)
+========================================
+
+Backend Health:
+curl https://skope-erp-backend.onrender.com/health
+
+Frontend:
+Open: https://skope-erp-frontend.onrender.com
+
+Login:
+Username: admin@store.com
+Password: admin123
+
+Note: First request may take 60 seconds (backend waking up)
+
+
+========================================
+FREE TIER LIMITATIONS
+========================================
+
+⚠️ Backend spins down after 15 minutes of no traffic
+⚠️ Takes 30-60 seconds to wake up on first request
+⚠️ Data resets on restart (ephemeral filesystem)
+⚠️ Only 1 free web service per workspace
+
+Solutions:
+- Use UptimeRobot to keep backend awake (free)
+- Use PostgreSQL for persistent data (free, 1GB)
+- Or upgrade to paid ($7/month for always-on)
+
+
+========================================
+KEEP BACKEND AWAKE (Optional)
+========================================
+
+Use UptimeRobot (free):
+1. Sign up: https://uptimerobot.com
+2. Add HTTP(s) monitor
+3. URL: https://skope-erp-backend.onrender.com/health
+4. Interval: 14 minutes
+5. Backend stays awake!
+
+
+========================================
+COST BREAKDOWN
+========================================
+
+Backend (Web Service): FREE (750 hours/month)
+Frontend (Static Site): FREE (unlimited)
+Bandwidth: FREE (100 GB/month)
+Build Minutes: FREE (750/month)
+
+Total: $0/month ✅
+
+
+========================================
+WHAT'S IN render.yaml
+========================================
+
+Backend only:
+- Type: web
+- Plan: free
+- Runtime: python
+- Auto-deploy: enabled
+
+Frontend NOT in render.yaml:
+- Must be created manually
+- Static sites can't be in Blueprint
+- But still FREE!
+
+
+========================================
+AUTO-DEPLOY
+========================================
+
+Both services auto-deploy on push:
+
+git add .
+git commit -m "Your changes"
+git push origin main
+
+Backend: Auto-deploys via Blueprint
+Frontend: Auto-deploys (if configured)
+
+
+========================================
+STATUS: FREE TIER READY
+COST: $0/month
+TIME: 10 minutes
+========================================
+
+Read full guide: ✅_RENDER_FREE_TIER_SOLUTION.md

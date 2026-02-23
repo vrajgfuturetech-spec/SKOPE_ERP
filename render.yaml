@@ -1,9 +1,10 @@
 services:
-  # Backend API Service
+  # Backend API Service - Free Tier
   - type: web
     name: skope-erp-backend
     runtime: python
     region: oregon
+    plan: free
     branch: main
     rootDir: backend
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
@@ -24,11 +25,12 @@ services:
     healthCheckPath: /health
     autoDeploy: true
 
-  # Frontend - Using Node.js to serve static files
+  # Frontend - Node.js serving static files - Free Tier
   - type: web
     name: skope-erp-frontend
     runtime: node
     region: oregon
+    plan: free
     branch: main
     rootDir: frontend
     buildCommand: npm install && npm run build
