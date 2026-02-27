@@ -56,6 +56,7 @@ def get_super_admin(current_user: models.User = Depends(get_current_user)):
     return current_user
 
 def get_store_manager_or_admin(current_user: models.User = Depends(get_current_user)):
+    
     if current_user.role not in [UserRole.SUPER_ADMIN, UserRole.STORE_MANAGER]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

@@ -34,7 +34,7 @@ export default function Login() {
     } else {
       logout()
     }
-  }, [])
+  }, [token, navigate])
 
   useEffect(() => {
     const checkHealth = async () => {
@@ -61,6 +61,7 @@ export default function Login() {
       localStorage.setItem('user', JSON.stringify(user))
       setAuth(user, access_token)
 
+    
       toast.success(`Welcome back, ${user.full_name || user.username}!`, {
         icon: '👋',
         style: {

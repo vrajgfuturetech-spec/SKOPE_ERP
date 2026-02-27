@@ -47,6 +47,7 @@ def login(user_credentials: UserLogin, db: Session = Depends(get_db)):
         )
         print("Token created")
         
+    
         return {
             "access_token": access_token,
             "token_type": "bearer",

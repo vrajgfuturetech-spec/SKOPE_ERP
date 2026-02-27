@@ -62,9 +62,8 @@ def get_products(
     elif store_id:
         query = query.filter(models.Product.store_id == store_id)
     
-    # Filter for low stock
     if low_stock:
-        query = query.filter(models.Product.current_stock <= models.Product.minimum_stock)
+        query = query.filter(models.Product.current_stock < models.Product.minimum_stock)
     
     products = query.filter(models.Product.is_active == True).offset(skip).limit(limit).all()
     return products
