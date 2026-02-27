@@ -10,7 +10,7 @@ _DB_PATH = _BACKEND_DIR / "skope_erp.db"
 
 class Settings(BaseSettings):
     # Database URL - use environment variable if available (for Render), otherwise use local path
-    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{_DB_PATH.as_posix()}")
+    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:??//{_DB_PATH.as_posix()}")
     
     # Security settings - use environment variables in production
     SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-change-in-production-skope-erp-2026")

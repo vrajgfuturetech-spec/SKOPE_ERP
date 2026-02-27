@@ -23,11 +23,7 @@ app = FastAPI(
 )
 
 # CORS configuration - Allow frontend and localhost
-allowed_origins = [
-    "http://localhost:5173",  # Local development
-    "http://localhost:3000",  # Alternative local port
-    "https://skope-erp-frontend-e8qd.onrender.com",  # Production frontend
-]
+allowed_origins = []
 
 # Add any additional frontend URL from environment
 frontend_url = os.getenv("FRONTEND_URL")
